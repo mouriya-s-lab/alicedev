@@ -14,7 +14,7 @@ from urllib.parse import quote, urlsplit
 from aiohttp import ClientError, ClientSession, ClientTimeout, web
 
 from .config import GatewayConfig
-from .proxy import PaseoProxy
+from .proxy import SELF_HOSTED_MANIFEST, PaseoProxy
 from .reports import ReportRenderer, resolve_report_asset
 from .tokens import COOKIE_NAME, COOKIE_MAX_AGE, SignedCookieCodec, TokenTable
 
@@ -78,6 +78,7 @@ def create_app(config: GatewayConfig) -> web.Application:
     app.router.add_get("/_alicedev/", status_page)
     app.router.add_get("/_alicedev/r/{report_id}/{basename}", report)
     app.router.add_get("/_alicedev/static/{asset}", static_asset)
+    app.router.add_get("/_paseo/hosts.json", self_hosted_manifest)
     app.router.add_route("*", "/{path_info:.*}", proxy)
     app.on_startup.append(start_runtime)
     app.on_cleanup.append(stop_runtime)
@@ -209,6 +210,11 @@ async def redeem_token(request: web.Request) -> web.StreamResponse:
 async def health(request: web.Request) -> web.Response:
     del request
     return web.json_response({"ok": True, "service": "alicedev-gateway"})
+
+
+async def self_hosted_manifest(request: web.Request) -> web.Response:
+    del request
+    return web.json_response(list(SELF_HOSTED_MANIFEST), headers={"Cache-Control": "no-store"})
 
 
 async def status_page(request: web.Request) -> web.Response:

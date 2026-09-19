@@ -43,6 +43,15 @@ _RESPONSE_DROP_HEADERS: Final[frozenset[str]] = _HOP_BY_HOP_HEADERS | frozenset(
     {"set-cookie"}
 )
 
+# The Paseo web bundle is built self-hosted (EXPO_PUBLIC_PASEO_SELFHOSTED=true):
+# it reads /_paseo/hosts.json and dials `<basePath>/ws` on the page origin.
+# The gateway advertises one managed daemon and strips its prefix upstream.
+SELF_HOSTED_DAEMON_ID: Final[str] = "alicedev"
+SELF_HOSTED_BASE_PATH: Final[str] = f"/daemons/{SELF_HOSTED_DAEMON_ID}"
+SELF_HOSTED_MANIFEST: Final[tuple[dict[str, str], ...]] = (
+    {"id": SELF_HOSTED_DAEMON_ID, "label": "alicedev", "basePath": SELF_HOSTED_BASE_PATH},
+)
+
 
 @dataclass(slots=True)
 class PaseoProxy:
@@ -50,7 +59,12 @@ class PaseoProxy:
     session: ClientSession
 
     def upstream_url(self, request: web.Request) -> str:
-        return f"{self.config.paseo_upstream}{request.rel_url}"
+        rel = str(request.rel_url)
+        if rel == SELF_HOSTED_BASE_PATH or rel.startswith((f"{SELF_HOSTED_BASE_PATH}/", f"{SELF_HOSTED_BASE_PATH}?")):
+            rel = rel[len(SELF_HOSTED_BASE_PATH):]
+            if not rel.startswith("/"):
+                rel = f"/{rel}"
+        return f"{self.config.paseo_upstream}{rel}"
 
     async def http(self, request: web.Request) -> web.StreamResponse:
         headers = self._http_request_headers(request)
