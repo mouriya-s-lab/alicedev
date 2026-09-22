@@ -40,7 +40,7 @@
       {% if rows %}
         {% for row in rows %}
         <article class="row">
-          <div class="number">#{{ row.id|default(loop.index) }}</div>
+          <div class="number">{{ row.label }}</div>
           <div class="content">
             <div class="text">{{ row.text|default("") }}</div>
             {% if row.author_name or row.created_at %}<div class="author">{{ row.author_name|default("匿名") }}{% if row.created_at %} · {{ row.created_at }}{% endif %}{% if row.status %}<span class="status">{{ row.status }}</span>{% endif %}</div>{% endif %}
